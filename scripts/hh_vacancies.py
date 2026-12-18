@@ -23,4 +23,4 @@ if response["results"]:
         json.dump(name_job, file, indent=4, ensure_ascii=False)
 
 else:
-    print('Вакансийне найдено, ВАСЯ')
+    print('Вакансийне найдено')
