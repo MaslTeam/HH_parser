@@ -14,8 +14,13 @@ response = response.json()
 
 name_job = []
 
-for vacance in response["results"]["vacancies"]:
-    name_job  += [vacance["vacancy"]["job-name"]]
+if response["results"]:
 
-with open("response.json", mode="w", encoding="utf-8") as file:
-    json.dump(name_job, file, indent=4, ensure_ascii=False)
+    for vacance in response["results"]["vacancies"]:
+        name_job  += [vacance["vacancy"]["job-name"]]
+
+    with open("response.json", mode="w", encoding="utf-8") as file:
+        json.dump(name_job, file, indent=4, ensure_ascii=False)
+
+else:
+    print('Вакансийне найдено, ВАСЯ')
