@@ -1,13 +1,15 @@
 # План на сегодня — суббота
 
+**Обновлено 18.12.2026:** API hh.ru закрыт для анонимных запросов — нужна регистрация приложения (проверка до 15 рабочих дней). Блок 3 заменён на открытый API «Работа России» (trudvsem).
+
 **Цель дня:** два рабочих скрипта на GitHub, которые не стыдно показать. Не «поучиться», а произвести результат.
 
 **Время:** ~4,5–5 часов. Если меньше — иди по блокам по порядку, сколько успеешь.
 
 **Что должно быть в конце:**
 
-- [ ] Репозиторий `parsers` на GitHub
-- [ ] `scripts/hh_vacancies.py` — API hh.ru → CSV
+- [ ] Репозиторий `parser` на GitHub (уже создан, 3 коммита — дожать)
+- [ ] `scripts/vacancies.py` — открытый API «Работа России» → CSV
 - [ ] `scripts/books.py` — парсинг сайта с пагинацией → CSV
 - [ ] README с примерами запуска
 - [ ] Запись в дневнике: что понял, что непонятно
@@ -16,65 +18,34 @@
 
 ## Блок 0. Проверка окружения (10 минут)
 
-Открой PowerShell (Win+X → Терминал) и выполни по одной:
+Уже сделано: проект `parser` создан, `.venv` стоит, `requests` установлен, Git работает.
+
+Создай папку для данных, если её нет:
 
 ```powershell
-python --version      # нужно 3.10+
-git --version         # если ошибка — поставь Git for Windows
-code --version        # VS Code
-```
-
-Если `git` нет: https://git-scm.com/download/win → установи, перезапусти терминал.
-
-Создай папку проекта:
-
-```powershell
-cd $HOME\Documents
-mkdir parsers
-cd parsers
+cd $HOME\Desktop\parser
+mkdir data -Force
 ```
 
 ---
 
-## Блок 1. Git и GitHub (40 минут)
+## Блок 1. Git и GitHub (сделано)
 
-1. Зарегистрируйся на https://github.com (ник латиницей).
-2. Создай пустой репозиторий `parsers` (без README, без .gitignore).
-3. В терминале:
+Ты уже сделал: `first commit`, `Create README.md`, `structure`. Хорошо.
 
-```powershell
-git init
-git config --global user.name "Твоё Имя"
-git config --global user.email "твой@email"
-```
-
-4. Создай файл `.gitignore`:
-
-```
-.venv/
-__pycache__/
-data/*.csv
-.env
-```
-
-5. Создай `README.md` с одной строкой: `# Parsers`
-6. Первый коммит и пуш (GitHub после создания репо покажет точные команды):
+Правило на сегодня: после каждого рабочего скрипта — коммит.
 
 ```powershell
 git add .
-git commit -m "init: project skeleton"
-git branch -M main
-git remote add origin https://github.com/ТВОЙ_НИК/parsers.git
-git push -u origin main
+git commit -m "feat: vacancies api parser"
+git push
 ```
-
-**Готово, если:** файлы видны на github.com.
 
 **Если непонятно:** https://learngitbranching.js.org/?locale=ru_RU — уровни 1–2. Справочник: https://git-scm.com/book/ru/v2
 
 ---
 
-## Блок 2. Окружение проекта (20 минут)
+## Блок 2. Окружение проекта (сделано)
 
 ```powershell
 python -m venv .venv
@@ -83,22 +54,14 @@ pip install requests beautifulsoup4
 pip freeze > requirements.txt
 ```
 
-Если PowerShell ругается на Activate:
-
-```powershell
-Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-```
-
-и попробуй снова.
-
 Структура проекта:
 
 ```
-parsers/
+parser/
 ├── .venv/
 ├── data/
 ├── scripts/
-│   ├── hh_vacancies.py
+│   ├── vacancies.py
 │   └── books.py
 ├── .gitignore
 ├── README.md
@@ -107,64 +70,97 @@ parsers/
 
 ---
 
-## Блок 3. hh.ru API → CSV (70 минут)
+## Блок 3. Открытый API вакансий → CSV (70 минут)
 
-**Почему API, а не парсинг HTML:** hh отдаёт данные официально, легально и без каши из тегов. Идеальный первый проект.
+> **Важно (проверено 18.12.2026).** `https://api.hh.ru/vacancies` анонимно отдаёт `403` с любым User-Agent. В документации у «Поиска по вакансиям» стоят бейджи `client` и `employer`, то есть нужна авторизация приложения: регистрация на https://dev.hh.ru, заявка рассматривается **до 15 рабочих дней**, и её могут отклонить. Для учебного проекта это тупик — поэтому берём другой источник.
+
+**Открытые данные «Работа России»** — без ключа, без регистрации, легально.
 
 Что прочитать (15 минут, не больше):
 
-- https://github.com/hhru/api — оглавление и раздел «Общая информация»
-- https://api.hh.ru/openapi/redoc — песочница, можно потыкать запросы руками
+- https://trudvsem.ru/opendata/api — описание API
+- https://opendata.trudvsem.ru/api/v1/vacancies?text=python&limit=1 — открой в браузере, посмотри ответ
 
 Запрос:
 
 ```
-GET https://api.hh.ru/vacancies?text=python&area=1&per_page=20
+GET https://opendata.trudvsem.ru/api/v1/vacancies?text=python&limit=20&offset=0
 ```
 
 Параметры:
 
-- `text` — что ищем
-- `area=1` — Москва (`2` — Санкт-Петербург)
-- `per_page` — до 100
-- `page` — номер страницы
+- `text` — поиск
+- `limit` — сколько записей
+- `offset` — сдвиг для пагинации (0, 20, 40, ...)
 
-Поля ответа, которые нужны:
+Где лежат данные: `results.vacancies[].vacancy` (ответ вложенный — не `items`!).
 
-- `items[].name` — название вакансии
-- `items[].employer.name` — компания
-- `items[].salary.from`, `.to`, `.currency` — зарплата (может быть `null`!)
-- `items[].alternate_url` — ссылка
-- `items[].published_at` — дата
+Поля:
 
-**Важно:** hh требует заголовок `User-Agent`, иначе вернёт 400.
+- `job-name` — название вакансии
+- `company.name` — компания
+- `region.name` — регион
+- `salary` — строка вида «от 100000»
+- `salary_min`, `salary_max` — числа (могут быть `null`)
+- `vac_url` — ссылка
+- `creation-date` — дата
+
+Рабочий скелет:
 
 ```python
-headers = {"User-Agent": "parsers-learning/1.0 (твой@email)"}
+import csv
+import requests
+
+URL = "https://opendata.trudvsem.ru/api/v1/vacancies"
+HEADERS = {"User-Agent": "parser-learning/1.0"}
+
+with open("data/vacancies.csv", "w", newline="", encoding="utf-8-sig") as f:
+    writer = csv.writer(f)
+    writer.writerow(["name", "company", "region", "salary_from", "salary_to", "url"])
+
+    for offset in (0, 20, 40):
+        r = requests.get(
+            URL,
+            params={"text": "python", "limit": 20, "offset": offset},
+            headers=HEADERS,
+            timeout=15,
+        )
+        r.raise_for_status()
+        data = r.json()
+        print("offset", offset, "всего найдено:", data["meta"]["total"])
+
+        for item in data["results"]["vacancies"]:
+            v = item["vacancy"]
+            writer.writerow([
+                v.get("job-name"),
+                (v.get("company") or {}).get("name"),
+                (v.get("region") or {}).get("name"),
+                v.get("salary_min"),
+                v.get("salary_max"),
+                v.get("vac_url"),
+            ])
 ```
 
 Задача по шагам:
 
-1. Сделай запрос, выведи `response.status_code` и `len(response.json()["items"])`.
-2. Выведи названия первых 5 вакансий.
-3. Сохрани в `data/vacancies.csv` с кодировкой `utf-8-sig` (чтобы Excel не выдавал кракозябры).
-4. Сделай 2 страницы через `for page in range(2)`.
+1. Запусти скелет, убедись, что `data/vacancies.csv` появился.
+2. Проверь число строк: `Import-Csv data\vacancies.csv | Measure-Object` → должно быть 60.
+3. Открой CSV в Excel — кириллица должна читаться без кракозябр.
+4. Допиши вывод 5 вакансий в консоль (название + компания + зарплата).
 
-**Готово, если:** в CSV 40 строк и файл открывается в Excel нормально.
+**Готово, если:** 60 строк в CSV и всё читается.
 
-**Если застрял:** читай traceback снизу вверх.
+**Если застрял:** traceback снизу вверх; `KeyError` → `.get()`; `403/400` → проверь `User-Agent`; пусто → проверь `text`.
 
-- `KeyError` — такого поля нет, используй `.get()`;
-- `400/403` — проверь `User-Agent`;
-- `JSONDecodeError` — сервер вернул не JSON, посмотри `response.text`.
+**Если всё же нужен hh:** регистрируй приложение на https://dev.hh.ru, но это отдельная задача на 2–3 недели, не на сегодня. Не жди её — делай trudvsem.
 
 ---
 
 ## Блок 4. Парсинг HTML с пагинацией (70 минут)
 
-Тренировочный сайт, специально созданный для обучения: https://books.toscrape.com
+Тренировочный сайт, созданный специально для обучения: https://books.toscrape.com
 
-Задача:
+Задача (файл `scripts/books.py` сейчас пустой):
 
 1. `requests.get("https://books.toscrape.com/catalogue/page-1.html")`
 2. `BeautifulSoup(html, "html.parser")`
@@ -192,12 +188,12 @@ headers = {"User-Agent": "parsers-learning/1.0 (твой@email)"}
 
 ## Блок 5. Упаковка (30 минут)
 
-1. README: что делает, как запустить, пример вывода (5–10 строк).
+1. README: что делает, как запустить, пример вывода (5–10 строк). Сейчас там только `parser` — перепиши.
 2. Коммит и пуш:
 
 ```powershell
 git add .
-git commit -m "feat: hh api + books parser"
+git commit -m "feat: vacancies api + books parser"
 git push
 ```
 
@@ -230,8 +226,9 @@ git push
 
 **API**
 
-- https://github.com/hhru/api — hh
-- https://api.hh.ru/openapi/redoc — песочница
+- https://trudvsem.ru/opendata/api — открытые данные «Работа России» (без ключа)
+- https://opendata.trudvsem.ru/api/v1/vacancies — сам API
+- https://dev.hh.ru — hh (только с регистрацией приложения, до 15 рабочих дней)
 
 **Таблицы**
 
@@ -267,12 +264,11 @@ git push
 
 ## Итоговый чеклист дня
 
-- [ ] Git установлен, аккаунт GitHub есть
-- [ ] Репо `parsers` создан, первый пуш сделан
-- [ ] venv + requirements.txt
-- [ ] hh API → `data/vacancies.csv`
-- [ ] books.toscrape → `data/books.csv`
-- [ ] README
+- [x] Git установлен, репозиторий создан, первые коммиты есть
+- [ ] venv + requirements.txt (проверь, что `requirements.txt` создан)
+- [ ] `data/vacancies.csv` — 60 строк через открытый API
+- [ ] `data/books.csv` — 60 книг
+- [ ] README с примерами запуска
 - [ ] Демо-видео
 - [ ] Дневник
 
