@@ -5,7 +5,7 @@ name_vacancies = input('Введи ключевое слово для поиск
 print()
 while True:
     try:
-        kol_vo = int(input('Какое кол-во вакнсий нужно: \n'))
+        kol_vo = int(input('Какое кол-во вакнсий нужно: '))
         print()
         if kol_vo <= 0:
             print('--------------------------------------- \n| Введите положительное число и не "0"| \n--------------------------------------- \n')
@@ -40,7 +40,7 @@ if response["results"]:
             
             }
         count += 1
-    print(f'Найдено вакансий: {len(name_job)} из {kol_vo} проверь файл "response.json"')
+    print(f'Найдено вакансий: {len(name_job)} из {kol_vo} проверь файл "response.json"\n')
 
     with open("response.json", mode="w", encoding="utf-8") as file:
         json.dump(name_job, file, indent=4, ensure_ascii=False)
